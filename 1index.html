@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Método de Capas</title>
+
+    <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 25px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #00ffff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+            color: #ccc;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        input {
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+
+        button {
+            background: #00ffff;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 25px;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #00ccff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.4);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 20px;
+        }
+
+        #resultado {
+            line-height: 1.6;
+        }
+
+        .res-box {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid #00ffff;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚡ Calculadora Método de Capas</h1>
+
+    <div class="card">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div>
+                <label>Función y = f(x)</label>
+                <input type="text" id="funcion" value="x^3">
+            </div>
+            <div>
+                <label>Eje de rotación</label>
+                <select id="eje">
+                    <option value="y">Alrededor eje Y</option>
+                    <option value="x">Alrededor eje X</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div>
+                <label>Límite inferior (a)</label>
+                <input type="number" id="a" value="0">
+            </div>
+            <div>
+                <label>Límite superior (b)</label>
+                <input type="number" id="b" value="8">
+            </div>
+        </div>
+
+        <button onclick="calcular()">CALCULAR VOLUMEN</button>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h2>Resultados</h2>
+            <div id="resultado">Introduce los datos y presiona calcular.</div>
+        </div>
+
+        <div class="card">
+            <h3 style="text-align: center; margin-top: 0; color: #ccc;">Bosquejo </h3>
+            <div id="grafica" style="height:450px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function integrar(fn, a, b) {
+        const n = 2000;
+        const h = (b - a) / n;
+        let suma = 0;
+        for (let i = 0; i < n; i++) {
+            let x = a + i * h + h / 2;
+            try {
+                suma += fn(x);
+            } catch (e) { console.error(e); }
+        }
+        return suma * h;
+    }
+
+    function calcular() {
+        try {
+            const expr = document.getElementById("funcion").value;
+            const a = parseFloat(document.getElementById("a").value);
+            const b = parseFloat(document.getElementById("b").value);
+            const eje = document.getElementById("eje").value;
+
+            const f = x => math.evaluate(expr, { x: x });
+
+            const area = integrar(f, a, b);
+            let volumen = 0;
+
+            if (eje === "y") {
+                volumen = 2 * Math.PI * integrar(x => x * f(x), a, b);
+            } else {
+                volumen = Math.PI * integrar(x => Math.pow(f(x), 2), a, b);
+            }
+
+            document.getElementById("resultado").innerHTML = `
+                <b>Función:</b> y = ${expr}<br>
+                <b>Límites:</b> ${a} a ${b}<br><br>
+                <b>Área bajo curva:</b><br>
+                ${area.toFixed(4)} u²<br><br>
+                <div class="res-box">
+                    <strong>Volumen Método de Capas:</strong><br>
+                    <span style="font-size: 24px;">${volumen.toFixed(4)} u³</span>
+                </div>
+                <p><small>Fórmula usada: V = 2π ∫ radio · altura dx</small></p>
+            `;
+
+            // Configuración de la Gráfica estilo GeoGebra
+            let x_vals = [], y_vals = [];
+            const step = (b - a) / 100;
+            for (let i = a; i <= b; i += step) {
+                x_vals.push(i);
+                y_vals.push(f(i));
+            }
+
+            const traceCurva = {
+                x: x_vals,
+                y: y_vals,
+                mode: 'lines',
+                line: { color: '#1f77b4', width: 4 }, // Azul GeoGebra
+                name: 'Curva'
+            };
+
+            const traceArea = {
+                x: [a, ...x_vals, b],
+                y: [0, ...y_vals, 0],
+                fill: 'toself',
+                fillcolor: 'rgba(255, 127, 14, 0.5)', // Naranja GeoGebra translúcido
+                line: { color: 'transparent' },
+                type: 'scatter',
+                name: 'Área'
+            };
+
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: '#2b2b4b', // Fondo oscuro para resaltar la rejilla
+                font: { color: 'white' },
+                margin: { t: 10, l: 50, r: 20, b: 50 },
+                xaxis: {
+                    gridcolor: 'rgba(255, 255, 255, 0.2)', // Rejilla blanca
+                    zerolinecolor: 'white',
+                    zerolinewidth: 2
+                },
+                yaxis: {
+                    gridcolor: 'rgba(255, 255, 255, 0.2)', // Rejilla blanca
+                    zerolinecolor: 'white',
+                    zerolinewidth: 2
+                },
+                legend: { x: 1, xanchor: 'right', y: 1 }
+            };
+
+            Plotly.newPlot('grafica', [traceCurva, traceArea], layout);
+
+        } catch (error) {
+            document.getElementById("resultado").innerHTML = `<span style="color:red">Error: Verifica la función.</span>`;
+        }
+    }
+
+    window.onload = calcular;
+</script>
+
+</body>
+</html>
